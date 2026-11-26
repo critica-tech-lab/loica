@@ -359,8 +359,8 @@ export function DocEditorView(_props: DocumentProps) {
                   change={change}
                   pos={trackPopup.pos}
                   editorRef={editorMountRef}
-                  onAccept={(id) => { ctx.editorApi.current?.acceptChangeById?.(id, change.ids, change.type); setTrackPopup(null); }}
-                  onReject={(id) => { ctx.editorApi.current?.rejectChangeById?.(id, change.ids, change.type); setTrackPopup(null); }}
+                  onAccept={(id) => { ctx.editorApi.current?.acceptChangeById?.(id, change.ids); setTrackPopup(null); }}
+                  onReject={(id) => { ctx.editorApi.current?.rejectChangeById?.(id, change.ids); setTrackPopup(null); }}
                   onDismiss={() => setTrackPopup(null)}
                 />
               ) : null;

@@ -630,8 +630,8 @@ function EditableView({
     deleteComment: (commentId: string) => void;
     resolveThread: (threadId: string) => void;
     unresolveThread: (threadId: string) => void;
-    acceptChangeById?: (id: string, allIds?: string[], changeType?: string) => void;
-    rejectChangeById?: (id: string, allIds?: string[], changeType?: string) => void;
+    acceptChangeById?: (id: string, allIds?: string[]) => void;
+    rejectChangeById?: (id: string, allIds?: string[]) => void;
     scrollToPos: (pos: number) => void;
     focus: () => void;
   } | null>(null);
@@ -746,8 +746,8 @@ function EditableView({
                   change={change}
                   pos={trackPopup.pos}
                   editorRef={editorMountRef}
-                  onAccept={(id) => { editorApi.current?.acceptChangeById?.(id, change.ids, change.type); setTrackPopup(null); }}
-                  onReject={(id) => { editorApi.current?.rejectChangeById?.(id, change.ids, change.type); setTrackPopup(null); }}
+                  onAccept={(id) => { editorApi.current?.acceptChangeById?.(id, change.ids); setTrackPopup(null); }}
+                  onReject={(id) => { editorApi.current?.rejectChangeById?.(id, change.ids); setTrackPopup(null); }}
                   onDismiss={() => setTrackPopup(null)}
                 />
               ) : null;
