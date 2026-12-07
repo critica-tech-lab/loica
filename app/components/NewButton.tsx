@@ -145,7 +145,6 @@ export function NewButton({ onCreateDoc, creating = false, onCreateFromTemplate,
       <input
         ref={folderInputRef}
         type="file"
-        /* @ts-expect-error webkitdirectory is not in React types */
         webkitdirectory=""
         multiple
         className="hidden"

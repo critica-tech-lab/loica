@@ -1,7 +1,6 @@
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { stripFontCdn } from "./vite-plugins/strip-font-cdn.ts";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -32,7 +31,7 @@ export default defineConfig({
   define: {
     __COMMIT_HASH__: JSON.stringify(commitHash),
   },
-  plugins: [tailwindcss(), reactRouter(), tsconfigPaths(), stripFontCdn()],
+  plugins: [tailwindcss(), reactRouter(), stripFontCdn()],
   server: {
     port: 4000,
     host: "0.0.0.0",
@@ -44,7 +43,8 @@ export default defineConfig({
   // reload mid-navigation — which cancels in-flight fetcher loads and
   // surfaces as a "JSON.parse: unexpected end of data" error boundary.
   resolve: {
-    // Global `~/…` → app dir. `vite-tsconfig-paths` only maps `~` for files
+    tsconfigPaths: true,
+    // Global `~/…` → app dir. tsconfig path resolution only maps `~` for files
     // inside the tsconfig project, so an extension symlinked into
     // `app/extensions/` from an out-of-root repo can't use `~`. This alias
     // makes it resolve everywhere; the tsconfig mapping still drives

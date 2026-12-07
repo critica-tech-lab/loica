@@ -431,7 +431,8 @@ export async function renderPdf(markdown: string, title: string, landscape = fal
   const vfs = require("pdfmake/js/virtual-fs").default;
   // Fonts are local file paths, never remote URLs, so the resolver never
   // actually fetches anything — pdfmake just requires one to be present.
-  const printer = new PdfPrinter(fonts, vfs, new URLResolver(vfs));
+  // No protocols given, so it has no http(s) fetcher either.
+  const printer = new PdfPrinter(fonts, vfs, new URLResolver(vfs, vfs, 1));
   const pdfDoc = await printer.createPdfKitDocument(docDefinition);
 
   return await new Promise<Buffer>((res, rej) => {
