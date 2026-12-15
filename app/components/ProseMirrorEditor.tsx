@@ -246,7 +246,7 @@ export function ProseMirrorEditor({
         { toggleMark, setBlockType, wrapIn, lift },
         { goToNextCell },
         { schema },
-        { buildPlugins },
+        { buildPlugins, toggleHeading },
       ] = pmMods as any[];
 
       const { wrapInList, liftListItem } = await import("prosemirror-schema-list");
@@ -850,14 +850,7 @@ export function ProseMirrorEditor({
 
         // ProseMirror block commands
         setHeading: (level: number) => {
-          const { $from } = view.state.selection;
-          const parent = $from.parent;
-          const isSameHeading = parent.type === schema.nodes.heading && parent.attrs.level === level;
-          if (isSameHeading) {
-            setBlockType(schema.nodes.paragraph)(view.state, view.dispatch);
-          } else {
-            setBlockType(schema.nodes.heading, { level })(view.state, view.dispatch);
-          }
+          toggleHeading(schema, level)(view.state, view.dispatch);
           view.focus();
         },
         clearFormatting: () => {
