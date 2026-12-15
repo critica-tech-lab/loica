@@ -98,11 +98,17 @@ export function DocEditorView(_props: DocumentProps) {
     }
   }, [editorReady]);
 
+  // Highlight the change the card is open on. A style rule, not a class on the
+  // element: ProseMirror owns that DOM and reads any outside edit back as a
+  // user edit, which the track plugin then records as a new insertion.
   useEffect(() => {
     if (!trackPopup) return;
-    const els = window.document.querySelectorAll<HTMLElement>(`[data-change-id="${trackPopup.changeId}"]`);
-    els.forEach(el => el.classList.add("tc-focused"));
-    return () => { els.forEach(el => el.classList.remove("tc-focused")); };
+    const style = window.document.createElement("style");
+    style.textContent =
+      `[data-change-id="${CSS.escape(trackPopup.changeId)}"] {` +
+      ` background-color: color-mix(in srgb, currentColor 10%, transparent); border-radius: 2px; }`;
+    window.document.head.appendChild(style);
+    return () => { style.remove(); };
   }, [trackPopup]);
 
   const editorMountRef = useRef<HTMLDivElement | null>(null);
