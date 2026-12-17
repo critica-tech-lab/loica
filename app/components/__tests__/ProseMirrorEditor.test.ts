@@ -3,6 +3,7 @@ import {
   isDocumentRestoredClose,
   DOCUMENT_RESTORED_CLOSE_CODE,
   isConnectionNoticeClose,
+  isRemoteSyncTr,
 } from "~/components/ProseMirrorEditor";
 import {
   WS_CLOSE_DOCUMENT_RESTORED,
@@ -49,5 +50,26 @@ describe("isConnectionNoticeClose", () => {
     expect(isConnectionNoticeClose({ code: WS_CLOSE_DOCUMENT_RESTORED })).toBe(false);
     expect(isConnectionNoticeClose({ code: 1000 })).toBe(false);
     expect(isConnectionNoticeClose(null)).toBe(false);
+  });
+});
+
+// y-prosemirror calls tr.scrollIntoView() on every remote change while the
+// caret is in view. With the caret scroll threshold (30% of the viewport)
+// that yanks a reader parked low on the page on each peer keystroke. Remote
+// transactions must not scroll; local ones must.
+describe("isRemoteSyncTr", () => {
+  const key = { name: "ySync" };
+  const trWith = (meta: unknown) => ({ getMeta: (k: unknown) => (k === key ? meta : undefined) });
+
+  test("true for a remote-origin y-sync transaction", () => {
+    expect(isRemoteSyncTr(trWith({ isChangeOrigin: true }), key)).toBe(true);
+  });
+
+  test("false for a local transaction", () => {
+    expect(isRemoteSyncTr(trWith(undefined), key)).toBe(false);
+  });
+
+  test("false for a y-sync transaction of local origin", () => {
+    expect(isRemoteSyncTr(trWith({ isChangeOrigin: false }), key)).toBe(false);
   });
 });
