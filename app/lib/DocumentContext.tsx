@@ -91,8 +91,8 @@ export interface EditorApi {
   toggleTrackChanges?: () => void;
   acceptAllChanges?: () => void;
   rejectAllChanges?: () => void;
-  acceptChangeById?: (id: string, allIds?: string[], changeType?: string) => void;
-  rejectChangeById?: (id: string, allIds?: string[], changeType?: string) => void;
+  acceptChangeById?: (id: string, allIds?: string[]) => void;
+  rejectChangeById?: (id: string, allIds?: string[]) => void;
   setShowMarkup?: (show: boolean) => void;
   setTextAlign?: (alignment: string | null) => void;
   addLink?: (url: string) => void;

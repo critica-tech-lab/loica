@@ -274,8 +274,9 @@ export function ProseMirrorEditor({
         TrackChangesStatus,
         CHANGE_STATUS,
       } = await import("@manuscripts/track-changes-plugin");
+      const { reviewChanges, ReviewDecision } = await import("./editor/review");
 
-      const [Y, { WebsocketProvider }, {
+      const [Y,{ WebsocketProvider }, {
         ySyncPlugin, yCursorPlugin, yUndoPlugin,
         ySyncPluginKey, yUndoPluginKey,
         absolutePositionToRelativePosition,
@@ -1173,31 +1174,13 @@ export function ProseMirrorEditor({
           view.focus();
         },
 
-        acceptChangeById: (id: string, allIds?: string[], changeType?: string) => {
-          const ids = allIds ?? [id];
-          // "Accept = keep text": for deletions this means REJECTING the deletion (restoring text)
-          const status = changeType === "delete" ? CHANGE_STATUS.rejected : CHANGE_STATUS.accepted;
-          const tcState = trackChangesPluginKey.getState(view.state);
-          const wasDisabled = tcState?.status === TrackChangesStatus.disabled;
-          if (wasDisabled) trackCommands.setTrackingStatus(TrackChangesStatus.enabled)(view.state, view.dispatch);
-          trackCommands.setChangeStatuses(status, ids)(view.state, view.dispatch);
-          if (wasDisabled) Promise.resolve().then(() => {
-            trackCommands.setTrackingStatus(TrackChangesStatus.disabled)(view.state, view.dispatch);
-          });
+        acceptChangeById: (id: string, allIds?: string[]) => {
+          reviewChanges(view, allIds ?? [id], ReviewDecision.Accept);
           view.focus();
         },
 
-        rejectChangeById: (id: string, allIds?: string[], changeType?: string) => {
-          const ids = allIds ?? [id];
-          // "Reject = remove text": for deletions this means ACCEPTING the deletion (removing text)
-          const status = changeType === "delete" ? CHANGE_STATUS.accepted : CHANGE_STATUS.rejected;
-          const tcState = trackChangesPluginKey.getState(view.state);
-          const wasDisabled = tcState?.status === TrackChangesStatus.disabled;
-          if (wasDisabled) trackCommands.setTrackingStatus(TrackChangesStatus.enabled)(view.state, view.dispatch);
-          trackCommands.setChangeStatuses(status, ids)(view.state, view.dispatch);
-          if (wasDisabled) Promise.resolve().then(() => {
-            trackCommands.setTrackingStatus(TrackChangesStatus.disabled)(view.state, view.dispatch);
-          });
+        rejectChangeById: (id: string, allIds?: string[]) => {
+          reviewChanges(view, allIds ?? [id], ReviewDecision.Reject);
           view.focus();
         },
 
