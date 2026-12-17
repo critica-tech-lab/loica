@@ -27,18 +27,49 @@ import {
 } from "prosemirror-inputrules";
 import { trailingNode } from "prosemirror-trailing-node";
 import type { Schema } from "prosemirror-model";
-import type { Plugin, Command } from "prosemirror-state";
+import type { Plugin, Command, EditorState } from "prosemirror-state";
+
+function inListItem(state: EditorState, schema: Schema): boolean {
+  const { $from } = state.selection;
+  for (let d = $from.depth; d > 0; d--) {
+    if ($from.node(d).type === schema.nodes.list_item) return true;
+  }
+  return false;
+}
+
+// A list item must start with a paragraph, so a heading can't live inside one.
+// Lift the item out of every enclosing list (one level per pass), then set the
+// heading. All steps go into a single transaction so undo is one step.
+// e.g. "1. two" -> list split around a "## two" heading.
+function headingOutOfList(schema: Schema, level: number): Command {
+  return (state, dispatch) => {
+    const tr = state.tr;
+    let current = state;
+    const append = (cmd: Command): boolean => cmd(current, (t) => {
+      t.steps.forEach((step) => tr.step(step));
+      current = current.apply(t);
+    });
+
+    const lift = liftListItem(schema.nodes.list_item);
+    while (inListItem(current, schema)) {
+      if (!append(lift)) return false;
+    }
+    if (!append(setBlockType(schema.nodes.heading, { level }))) return false;
+
+    dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+}
 
 // Toggle a heading level: if the cursor is already in a heading of that level,
 // revert to a paragraph; otherwise convert to the heading.
-function toggleHeading(schema: Schema, level: number): Command {
+export function toggleHeading(schema: Schema, level: number): Command {
   return (state, dispatch, view) => {
     const parent = state.selection.$from.parent;
     const isSame = parent.type === schema.nodes.heading && parent.attrs.level === level;
-    const target = isSame
-      ? setBlockType(schema.nodes.paragraph)
-      : setBlockType(schema.nodes.heading, { level });
-    return target(state, dispatch, view);
+    if (isSame) return setBlockType(schema.nodes.paragraph)(state, dispatch, view);
+    if (inListItem(state, schema)) return headingOutOfList(schema, level)(state, dispatch, view);
+    return setBlockType(schema.nodes.heading, { level })(state, dispatch, view);
   };
 }
 

@@ -142,6 +142,19 @@ function caretScrollProps(mount: HTMLElement | null) {
   return { scrollThreshold: box, scrollMargin: box };
 }
 
+/**
+ * True for a transaction applied from a peer's Yjs update.
+ *
+ * y-prosemirror asks to scroll the caret into view on these, which with the
+ * gaps above pulls a reader parked low on the page up on every peer keystroke.
+ */
+export function isRemoteSyncTr(
+  tr: { getMeta: (key: any) => any },
+  syncKey: unknown,
+): boolean {
+  return !!tr.getMeta(syncKey)?.isChangeOrigin;
+}
+
 export function ProseMirrorEditor({
   docId,
   wsUrl,
@@ -246,7 +259,7 @@ export function ProseMirrorEditor({
         { toggleMark, setBlockType, wrapIn, lift },
         { goToNextCell },
         { schema },
-        { buildPlugins },
+        { buildPlugins, toggleHeading },
       ] = pmMods as any[];
 
       const { wrapInList, liftListItem } = await import("prosemirror-schema-list");
@@ -641,10 +654,13 @@ export function ProseMirrorEditor({
       }
 
       let view: any = null;
+      let skipScroll = false;
       view = new EditorView(mountRef.current, {
         state,
         editable: () => !readOnlyRef.current,
         ...caretScrollProps(mountRef.current),
+        // Veto the scroll requested by remote transactions (see isRemoteSyncTr).
+        handleScrollToSelection: () => skipScroll,
         nodeViews: {
           image: (node: any, view: any, getPos: any) => makeImageNodeView(node, view, getPos),
           footnote: (node: any, view: any, getPos: any) => makeFootnoteView(node, view, getPos),
@@ -756,7 +772,9 @@ export function ProseMirrorEditor({
         dispatchTransaction(tr: any) {
           if (!view || destroyed) return;
           const newState = view.state.apply(tr);
+          skipScroll = isRemoteSyncTr(tr, ySyncPluginKey);
           view.updateState(newState);
+          skipScroll = false;
           if (tr.docChanged) {
             const fullText = view.state.doc.textContent;
             onChangeRef.current?.(fullText);
@@ -851,14 +869,7 @@ export function ProseMirrorEditor({
 
         // ProseMirror block commands
         setHeading: (level: number) => {
-          const { $from } = view.state.selection;
-          const parent = $from.parent;
-          const isSameHeading = parent.type === schema.nodes.heading && parent.attrs.level === level;
-          if (isSameHeading) {
-            setBlockType(schema.nodes.paragraph)(view.state, view.dispatch);
-          } else {
-            setBlockType(schema.nodes.heading, { level })(view.state, view.dispatch);
-          }
+          toggleHeading(schema, level)(view.state, view.dispatch);
           view.focus();
         },
         clearFormatting: () => {
