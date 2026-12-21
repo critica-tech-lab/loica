@@ -1702,8 +1702,7 @@ ins.tracked-insert {
   cursor: pointer;
   font-style: normal;
 }
-ins.tracked-insert:hover,
-ins.tracked-insert.tc-focused {
+ins.tracked-insert:hover {
   background-color: color-mix(in srgb, var(--color-success) 10%, transparent);
   border-radius: 2px;
 }
@@ -1715,8 +1714,7 @@ del.tracked-delete {
   background: none;
   cursor: pointer;
 }
-del.tracked-delete:hover,
-del.tracked-delete.tc-focused {
+del.tracked-delete:hover {
   background-color: color-mix(in srgb, var(--color-danger) 8%, transparent);
   border-radius: 2px;
 }
