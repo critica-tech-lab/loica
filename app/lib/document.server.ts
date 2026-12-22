@@ -34,6 +34,7 @@ export type Document = {
   updated_at: number;
   share_expires_at: number | null;
   share_password_hash: string | null;
+  restore_epoch: number;
   deleted_at?: number | null;
   deleted_by?: string | null;
 };
@@ -93,7 +94,7 @@ export function getDocument(id: string): Document | null {
     prep<Document, [string]>(
         `SELECT id, workspace_id, created_by, updated_by, title, content,
                 visibility, public_token, edit_token, folder_id, pdf_file, created_at, updated_at,
-                share_expires_at, share_password_hash
+                share_expires_at, share_password_hash, restore_epoch
          FROM documents WHERE id = ? AND deleted_at IS NULL`
       )
       .get(id) ?? null
@@ -106,7 +107,7 @@ export function getDocumentsByIds(ids: string[]): Document[] {
   return prep<Document, string[]>(
       `SELECT id, workspace_id, created_by, updated_by, title, content,
               visibility, public_token, edit_token, folder_id, pdf_file, created_at, updated_at,
-              share_expires_at, share_password_hash
+              share_expires_at, share_password_hash, restore_epoch
        FROM documents WHERE id IN (${placeholders}) AND deleted_at IS NULL`
     )
     .all(...ids);
@@ -118,7 +119,7 @@ export function getDocumentIncludingTrashed(id: string): Document | null {
     prep<Document, [string]>(
         `SELECT id, workspace_id, created_by, updated_by, title, content,
                 visibility, public_token, edit_token, folder_id, pdf_file, created_at, updated_at,
-                share_expires_at, share_password_hash, deleted_at, deleted_by
+                share_expires_at, share_password_hash, restore_epoch, deleted_at, deleted_by
          FROM documents WHERE id = ?`
       )
       .get(id) ?? null
@@ -1014,7 +1015,7 @@ export function getDocumentByToken(
   const doc = prep<Document, [string, string]>(
       `SELECT id, workspace_id, created_by, updated_by, title, content,
               visibility, public_token, edit_token, folder_id, pdf_file, created_at, updated_at,
-              share_expires_at, share_password_hash
+              share_expires_at, share_password_hash, restore_epoch
        FROM documents WHERE (public_token = ? OR edit_token = ?) AND deleted_at IS NULL`
     )
     .get(token, token);
@@ -1041,7 +1042,7 @@ export function getDocumentByToken(
   const extDoc = prep<Document, [string]>(
       `SELECT id, workspace_id, created_by, title, content,
               visibility, public_token, edit_token, folder_id, pdf_file, created_at, updated_at,
-              share_expires_at, share_password_hash
+              share_expires_at, share_password_hash, restore_epoch
        FROM documents WHERE id = ? AND deleted_at IS NULL`
     )
     .get(share.document_id);

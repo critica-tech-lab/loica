@@ -136,7 +136,8 @@ export async function restoreVersion(
   const state = withCurrentComments(version.yjs_state, current?.yjs_state ?? null);
 
   db.prepare(
-    "UPDATE documents SET title = ?, content = ?, yjs_state = ?, updated_at = unixepoch() WHERE id = ?",
+    // The new epoch keeps clients holding the replaced history from merging it back.
+    "UPDATE documents SET title = ?, content = ?, yjs_state = ?, restore_epoch = restore_epoch + 1, updated_at = unixepoch() WHERE id = ?",
   ).run(version.title, version.content, Buffer.from(state), docId);
 
   // The update log describes the document that was just replaced. This marks

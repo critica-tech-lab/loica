@@ -25,6 +25,7 @@ import { dbPath } from "./app/lib/paths.server.ts";
 // ─── Import modular components ────────────────────────────────────────────────
 
 import { authenticateWs } from "./ws/auth.ts";
+import { isStaleEpoch } from "./app/lib/restore-epoch.ts";
 import { deleteOldActivity } from "./app/lib/activity.server.ts";
 import {
   initializePersistenceStatements,
@@ -928,7 +929,7 @@ wss.on("connection", (ws, req) => {
   }
 
   // Verify doc exists
-  const row = persistenceStmts.loadDoc.get({ id: docId }) as { content: string } | undefined;
+  const row = persistenceStmts.loadDoc.get({ id: docId });
   if (!row) {
     ws.close(1008, "Document not found");
     return;
@@ -938,6 +939,13 @@ wss.on("connection", (ws, req) => {
   const auth = authenticateWs(db, req, docId);
   if (!auth) {
     ws.close(1008, "Unauthorized");
+    return;
+  }
+
+  // A client from before a restore holds the replaced history; syncing it
+  // would merge that history back. Turn it away so it reloads.
+  if (isStaleEpoch(req.url ?? "/", row.restore_epoch)) {
+    ws.close(WS_CLOSE_DOCUMENT_RESTORED, "Document restored");
     return;
   }
 

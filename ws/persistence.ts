@@ -18,8 +18,8 @@ import { MAX_DOC_BYTES, AUTO_VERSION_INTERVAL, MAX_SPREADSHEET_CELLS, MAX_SPREAD
  */
 export function initializePersistenceStatements(db: Database.Database) {
   return {
-    loadDoc: db.prepare<{ id: string }, { content: string; yjs_state: Buffer | null }>(
-      "SELECT content, yjs_state FROM documents WHERE id = @id"
+    loadDoc: db.prepare<{ id: string }, { content: string; yjs_state: Buffer | null; restore_epoch: number }>(
+      "SELECT content, yjs_state, restore_epoch FROM documents WHERE id = @id"
     ),
     saveDoc: db.prepare<{ id: string; content: string; state: Buffer; updatedBy: string | null }>(
       "UPDATE documents SET content = @content, yjs_state = @state, updated_at = unixepoch(), updated_by = COALESCE(@updatedBy, updated_by) WHERE id = @id"

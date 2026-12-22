@@ -19,6 +19,7 @@ import { PresenceIndicator } from "~/components/PresenceIndicator";
 import { SidePanel } from "~/components/SidePanel";
 import { CommentIcon, ShareIcon, StarIcon, ClockIcon, DocIcon, TrashIcon } from "~/components/icons";
 import { useDocument, userColor, USE_PM } from "~/lib/DocumentContext";
+import { EPOCH_PARAM } from "~/lib/restore-epoch";
 import type { DocumentProps } from "~/lib/DocumentContext";
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { useExtensionStatus } from "~/extensions/status";
@@ -72,6 +73,11 @@ export function DocEditorView(_props: DocumentProps) {
   // null, so the doc falls back to the plain markdown editor.
   const docTypeExtension = useDocTypeExtension(ctx.docType ?? null);
   const ExtensionEditor = docTypeExtension?.EditorView ?? null;
+
+  // A restore raises the epoch, which remounts the editor on the new history.
+  const epoch = String(document.restore_epoch);
+  const wsParams = { [EPOCH_PARAM]: epoch };
+  const historyKey = `${editorKey}:${epoch}`;
   // Capability extensions (grammar-check, AI, ...) that contribute editor
   // plugins. Empty when none are enabled — the editor is unchanged.
   const editorPluginFactories = useEditorPluginFactories();
@@ -276,7 +282,8 @@ export function DocEditorView(_props: DocumentProps) {
         })()}
         {ExtensionEditor && mounted ? (
           <ExtensionEditor
-            key={editorKey}
+            key={historyKey}
+            wsParams={wsParams}
             initialContent={document.content}
             onChange={(val) => {
               ctx.setContent(val);
@@ -294,7 +301,8 @@ export function DocEditorView(_props: DocumentProps) {
         ) : USE_PM ? (
           <div style={{ flex: 1, position: "relative", minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
             <ProseMirrorEditor
-              key={editorKey}
+              key={historyKey}
+              wsParams={wsParams}
               docId={document.id}
               wsUrl={wsUrl}
               userInfo={{ name: user.name, color: userColor(user.id) }}
@@ -374,7 +382,8 @@ export function DocEditorView(_props: DocumentProps) {
           </div>
         ) : (
           <LazyEditor
-            key={editorKey}
+            key={historyKey}
+            wsParams={wsParams}
             initialValue={document.content}
             onChange={handleContentChange}
             onThreadsChange={setComments}

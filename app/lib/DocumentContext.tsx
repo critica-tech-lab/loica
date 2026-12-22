@@ -1,5 +1,5 @@
 import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFetcher } from "react-router";
+import { useFetcher, useRevalidator } from "react-router";
 import type { BreadcrumbSegment } from "~/lib/folder.server";
 import type { Peer } from "~/components/Editor";
 import type { ConnectionStatus } from "~/components/DocActionBar";
@@ -30,6 +30,7 @@ export interface DocumentProps {
     updated_at?: string;
     share_expires_at?: number | null;
     share_password_hash?: string | null;
+    restore_epoch: number;
   };
   workspace: { id: string; type: string };
   user: { id: string; name: string; is_admin?: boolean | number };
@@ -430,13 +431,14 @@ export function DocumentProvider({ children, ...props }: DocumentProps & { child
   // ─── Remote restore: another tab/collaborator's version restore ─
   // That tab gets fresh title/content via the fetcher branch below. This
   // tab only learns about it from the WS close — no fetcher payload to
-  // read title/content from, so just drop local state and let the fresh
-  // Yjs sync (after remount) repopulate the editor.
+  // read title/content from, so just reload the document's data: its new
+  // restore epoch remounts the editor, and the fresh Yjs sync repopulates it.
+  const { revalidate } = useRevalidator();
   const handleRemoteDocumentReset = useCallback(() => {
-    setEditorKey((k) => k + 1);
+    revalidate();
     setEditorReady(false);
     setActivePanel(null);
-  }, []);
+  }, [revalidate]);
 
   // ─── Connection notice: access revoked, or doc trashed/moved/deleted ─
   // The server closed the WS with a reason instead of leaving the editor

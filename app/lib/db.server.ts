@@ -76,6 +76,7 @@ db.exec(`
     public_token TEXT UNIQUE,
     yjs_state    BLOB,
     folder_id    TEXT REFERENCES folders(id) ON DELETE SET NULL,
+    restore_epoch INTEGER NOT NULL DEFAULT 0,
     created_at   INTEGER NOT NULL DEFAULT (unixepoch()),
     updated_at   INTEGER NOT NULL DEFAULT (unixepoch())
   )
@@ -655,6 +656,7 @@ db.exec(`
 // ─── Expiring and password-protected public shares ───────
 try { db.exec("ALTER TABLE documents ADD COLUMN share_expires_at INTEGER"); } catch (e) { if (!String(e).includes("already exists") && !String(e).includes("duplicate column")) console.error("[db migration]", e); }
 try { db.exec("ALTER TABLE documents ADD COLUMN share_password_hash TEXT"); } catch (e) { if (!String(e).includes("already exists") && !String(e).includes("duplicate column")) console.error("[db migration]", e); }
+try { db.exec("ALTER TABLE documents ADD COLUMN restore_epoch INTEGER NOT NULL DEFAULT 0"); } catch (e) { if (!String(e).includes("already exists") && !String(e).includes("duplicate column")) console.error("[db migration]", e); }
 
 // ─── Per-invite tokens for external shares ───────────────
 try { db.exec("ALTER TABLE document_shares ADD COLUMN token TEXT"); } catch (e) { if (!String(e).includes("already exists") && !String(e).includes("duplicate column")) console.error("[db migration]", e); }
