@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { EditorView as EditorViewType } from "@codemirror/view";
 import type { ResolvedThread } from "./comment-decorations";
+import { safeHref } from "~/lib/safe-href";
 import {
   createImageDecorations,
   createListMarkerDecorations,
@@ -488,7 +489,7 @@ export function Editor({
 
         menu.appendChild(
           mkBtn("Open", () => {
-            window.open(url, "_blank", "noopener");
+            window.open(safeHref(url), "_blank", "noopener");
           })
         );
         menu.appendChild(
@@ -958,14 +959,14 @@ export function Editor({
               if (event.metaKey || event.ctrlKey) {
                 event.preventDefault();
                 event.stopPropagation();
-                window.open(hitUrl, "_blank", "noopener");
+                window.open(safeHref(hitUrl), "_blank", "noopener");
                 return true;
               }
               // Read-only mode → plain click opens in new tab
               if (readOnlyRef.current) {
                 event.preventDefault();
                 event.stopPropagation();
-                window.open(hitUrl, "_blank", "noopener");
+                window.open(safeHref(hitUrl), "_blank", "noopener");
                 return true;
               }
               // Editable mode → show Open/Edit/Remove floating menu
