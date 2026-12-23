@@ -18,13 +18,14 @@ interface AppShellProps {
   sidebar?: React.ReactNode;
   /** "drive" adds a warm tint + accent strip to signal management mode. */
   tone?: "drive" | "editor";
+  navTone?: "plain" | "review";
 }
 
 /**
  * Top-level layout wrapper: sticky navbar + full-height content area.
  * Used by all authenticated and public pages.
  */
-export function AppShell({ children, navLeft, navActions, scrollable, footerLeft, footerCenter, sidebar, tone }: AppShellProps) {
+export function AppShell({ children, navLeft, navActions, scrollable, footerLeft, footerCenter, sidebar, tone, navTone }: AppShellProps) {
   const revalidator = useRevalidator();
   const visibleRef = useRef(typeof document !== "undefined" ? !document.hidden : true);
 
@@ -92,7 +93,7 @@ export function AppShell({ children, navLeft, navActions, scrollable, footerLeft
           : { height: "var(--app-vh, 100dvh)" }),
       }}
     >
-      <Navbar left={navLeft} actions={navActions} />
+      <Navbar left={navLeft} actions={navActions} tone={navTone} />
       {tone === "drive" && (
         <div
           style={{

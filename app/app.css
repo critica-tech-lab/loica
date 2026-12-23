@@ -568,6 +568,12 @@ footnote.ProseMirror-selectednode::after {
   background: color-mix(in srgb, var(--fg) 12%, transparent);
 }
 
+/* The mode's name, where there is room for it without wrapping the toolbar. */
+.toolbar-mode-label { font-size: var(--fs-sm); font-weight: 600; }
+@media (max-width: 900px) {
+  .toolbar-mode-label { display: none; }
+}
+
 /* ─── Auth field underline (replaces JS focus handlers) ──── */
 .auth-field-input {
   font-size: 0.875rem;
@@ -1364,6 +1370,32 @@ footnote.ProseMirror-selectednode::after {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Pending suggestions, drawn in the text (components/Suggestions.tsx). */
+.pm-editor-mount .sg-del,
+.pm-editor-mount .sg-add { cursor: pointer; border-radius: 2px; }
+.pm-editor-mount .sg-del {
+  color: var(--color-danger);
+  text-decoration: line-through;
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+.pm-editor-mount .sg-add {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+.pm-editor-mount .sg-del + span.sg-add { margin-left: 0.2em; }
+/* Suggested blocks are colored as wide as their text, not as the page. */
+.pm-editor-mount .sg-block { width: fit-content; }
+/* A deleted table is redrawn without the editor's column sizing: same width. */
+.pm-editor-mount div.sg-block table { min-width: 0; }
+.pm-editor-mount div.sg-block :is(td, th) { width: 100px; }
+/* Redrawn empty lines keep their height. */
+.pm-editor-mount div.sg-block p:empty { min-height: 1lh; }
+/* A table's wrapper spans the page: color the table, not the wrapper. */
+.pm-editor-mount .tableWrapper.sg-block { background: none; }
+.pm-editor-mount .tableWrapper.sg-del table { background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
+.pm-editor-mount div.sg-add { background: none; }
+.pm-editor-mount div.sg-add > * { width: fit-content; background: color-mix(in srgb, var(--color-success) 14%, transparent); }
 
 .pm-editor-mount .ProseMirror > * + * { margin-top: 0.9em; }
 /* Adjacent paragraphs use line-height only — no extra block margin, so pressing

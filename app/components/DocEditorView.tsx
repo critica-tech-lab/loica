@@ -17,12 +17,13 @@ import { Toolbar } from "~/components/Toolbar";
 import { LinkModal } from "~/components/LinkModal";
 import { PresenceIndicator } from "~/components/PresenceIndicator";
 import { SidePanel } from "~/components/SidePanel";
-import { CommentIcon, ShareIcon, StarIcon, ClockIcon, DocIcon, TrashIcon } from "~/components/icons";
+import { ShareIcon,StarIcon, ClockIcon, DocIcon, TrashIcon } from "~/components/icons";
 import { useDocument, userColor, USE_PM } from "~/lib/DocumentContext";
 import { EPOCH_PARAM } from "~/lib/restore-epoch";
-import type { DocumentProps } from "~/lib/DocumentContext";
+import type { DocumentProps, EditorApi } from "~/lib/DocumentContext";
 import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { useExtensionStatus } from "~/extensions/status";
+import { Suggestions } from "~/components/Suggestions";
 import { diffWords } from "diff";
 
 export type { DocumentProps as DocEditorViewProps };
@@ -88,21 +89,31 @@ export function DocEditorView(_props: DocumentProps) {
   const [editingMode, setEditingMode] = useState<EditingMode>(() => {
     if (typeof window === "undefined") return "editing";
     const stored = localStorage.getItem(`loica.editingMode.${document.id}`);
-    return (stored as EditingMode) ?? "editing";
+    // "suggesting" is no longer a mode of the live document (see Suggestions).
+    return stored === "viewing" ? "viewing" : "editing";
   });
-  const [commentPopup, setCommentPopup] = useState<{ threadId: string; pos: { x: number; y: number } } | null>(null);
+  // While suggesting, the toolbar acts on the copy instead of the live document.
+  const [drafting, setDrafting] = useState(false);
+  const draftApiRef = useRef<Partial<EditorApi> | null>(null);
+  const [draftActiveState, setDraftActiveState] = useState<PMActiveState | null>(null);
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);  const [commentPopup, setCommentPopup] = useState<{ threadId: string; pos: { x: number; y: number } } | null>(null);
   const [trackPopup, setTrackPopup] = useState<{ changeId: string; pos: { x: number; y: number } } | null>(null);
 
-  // Re-apply mode when editor becomes ready (restores suggesting mode after reload)
+  // Re-apply mode when editor becomes ready
   useEffect(() => {
     if (!editorReady) return;
-    const api = ctx.editorApi.current;
-    if (editingMode === "suggesting" && !trackChangesState?.enabled) {
-      api?.toggleTrackChanges?.();
-    } else if (editingMode === "viewing") {
-      api?.setViewOnly?.(true);
+    if (editingMode === "viewing") {
+      ctx.editorApi.current?.setViewOnly?.(true);
     }
   }, [editorReady]);
+
+  // Live edits are never tracked keystroke by keystroke, even in a browser that
+  // had the old suggesting mode on.
+  useEffect(() => {
+    if (editorReady && trackChangesState?.enabled) {
+      ctx.editorApi.current?.toggleTrackChanges?.();
+    }
+  }, [editorReady, trackChangesState?.enabled]);
 
   // Highlight the change the card is open on. A style rule, not a class on the
   // element: ProseMirror owns that DOM and reads any outside edit back as a
@@ -170,7 +181,7 @@ export function DocEditorView(_props: DocumentProps) {
     setLinkModal({
       mode: "add",
       onApply: (url) => {
-        ctx.editorApi.current?.addLink?.(url);
+        (draftApiRef.current ?? ctx.editorApi.current)?.addLink?.(url);
       },
     });
   }, [ctx]);
@@ -185,7 +196,9 @@ export function DocEditorView(_props: DocumentProps) {
   return (
     <AppShell
       navLeft={<DocNavLeft />}
-      navActions={<DocNavActions />}
+      // While suggesting, the bar is about sending: its usual actions step aside.
+      navTone={drafting ? "review" : "plain"}
+      navActions={drafting ? <span ref={setActionsSlot} style={{ display: "contents" }} /> : <DocNavActions />}
       footerLeft={<DocFooterLeft />}
       footerCenter={hasCustomEditor ? null : <DocFooterCenter />}
       sidebar={null}
@@ -206,25 +219,6 @@ export function DocEditorView(_props: DocumentProps) {
           </div>
         )}
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", opacity: editorReady ? 1 : 0, transition: "opacity var(--ease-out)", position: "relative" }}>
-        {/* Suggesting mode banner */}
-        {editingMode === "suggesting" && (
-          <div style={{
-            padding: "0.3rem 1rem",
-            background: "color-mix(in srgb, var(--color-success) 10%, transparent)",
-            borderBottom: "1px solid color-mix(in srgb, var(--color-success) 25%, transparent)",
-            fontSize: "var(--fs-sm)",
-            color: "var(--color-success)",
-            fontFamily: "var(--font-ui)",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.4rem",
-            flexShrink: 0,
-          }}>
-            <CommentIcon width={15} height={15} style={{ flexShrink: 0 }} />
-            <span><strong>You&apos;re suggesting.</strong> Your edits will be tracked and can be accepted or rejected.</span>
-          </div>
-        )}
-
         {historyPreview && (
           USE_PM && historyPreview.yjsState ? (
             <PMHistoryPreviewPane
@@ -247,29 +241,38 @@ export function DocEditorView(_props: DocumentProps) {
         {!hasCustomEditor && (
           USE_PM
             ? <PMToolbar
-                activeState={pmActiveState}
-                trackChangesState={trackChangesState}
-                editingMode={editingMode}
+                activeState={drafting ? draftActiveState : pmActiveState}
+                editorApiRef={drafting ? draftApiRef : undefined}                trackChangesState={trackChangesState}
+                editingMode={drafting ? "suggesting" : editingMode}
                 onLink={openLinkModal}
                 onOpenChangesPanel={() => setActivePanel(activePanel === "changes" ? null : "changes")}
                 onModeChange={(mode) => {
-                  const prev = editingMode;
+                  // Suggesting happens on a copy; the live editor keeps its mode.
+                  if (mode === "suggesting") {
+                    setDrafting(true);
+                    return;
+                  }
+                  // Leaving keeps the unsent copy for next time.
+                  setDrafting(false);
                   setEditingMode(mode);
                   try { localStorage.setItem(`loica.editingMode.${document.id}`, mode); } catch {}
-                  const api = ctx.editorApi.current;
-                  if (mode === "suggesting" && prev !== "suggesting") {
-                    if (!trackChangesState?.enabled) api?.toggleTrackChanges?.();
-                    api?.setViewOnly?.(false);
-                  } else if (mode === "editing") {
-                    if (trackChangesState?.enabled) api?.toggleTrackChanges?.();
-                    api?.setViewOnly?.(false);
-                  } else if (mode === "viewing") {
-                    if (trackChangesState?.enabled) api?.toggleTrackChanges?.();
-                    api?.setViewOnly?.(true);
-                  }
+                  ctx.editorApi.current?.setViewOnly?.(mode === "viewing");
                 }}
               />
             : null
+        )}
+        {USE_PM && !hasCustomEditor && (
+          <Suggestions
+            key={document.id}
+            docId={document.id}
+            canEdit={canEdit}
+            drafting={drafting}
+            onDraftEnd={() => setDrafting(false)}
+            onDraftResume={() => setDrafting(true)}
+            editorApiRef={ctx.editorApi}
+            draftApiRef={draftApiRef}
+            onDraftState={setDraftActiveState}
+            actionsSlot={actionsSlot}          />
         )}
         {(() => {
           const Banner = docTypeExtension?.EditorBanner;
@@ -299,7 +302,8 @@ export function DocEditorView(_props: DocumentProps) {
             onPresenceChange={setPeers}
           />
         ) : USE_PM ? (
-          <div style={{ flex: 1, position: "relative", minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+          // Hidden, not unmounted, while the copy takes its place.
+          <div style={{ flex: 1, position: "relative", minHeight: 0, overflow: "hidden", display: drafting ? "none" : "flex", flexDirection: "column" }}>
             <ProseMirrorEditor
               key={historyKey}
               wsParams={wsParams}

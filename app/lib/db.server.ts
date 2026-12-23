@@ -693,6 +693,23 @@ export function logAdminAction(adminId: string, action: string, targetId?: strin
 }
 try { db.exec("CREATE INDEX IF NOT EXISTS idx_doc_updates ON document_updates(document_id, created_at DESC)"); } catch (e) { if (!String(e).includes("already exists")) console.error("[db migration]", e); }
 
+// ─── Pending suggestions (lib/suggestions.server.ts) ─────
+db.exec(`CREATE TABLE IF NOT EXISTS suggestions (
+  id          TEXT PRIMARY KEY,
+  document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  author_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  change      TEXT NOT NULL,
+  created_at  INTEGER NOT NULL DEFAULT (unixepoch())
+)`);
+db.exec("CREATE INDEX IF NOT EXISTS idx_suggestions_doc ON suggestions(document_id, created_at)");
+db.exec(`CREATE TABLE IF NOT EXISTS suggestion_comments (
+  id            TEXT PRIMARY KEY,
+  suggestion_id TEXT NOT NULL REFERENCES suggestions(id) ON DELETE CASCADE,
+  author_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body          TEXT NOT NULL,
+  created_at    INTEGER NOT NULL DEFAULT (unixepoch())
+)`);
+
 // ─── Password reset tokens ────────────────────────────────
 // Single-use, time-limited tokens for the admin-triggered "set a new
 // password" and "welcome, set your password" email flows — replaces
