@@ -19,7 +19,7 @@ function createDb(): Database {
   db.exec(`
     CREATE TABLE documents (
       id TEXT PRIMARY KEY, title TEXT NOT NULL, content TEXT NOT NULL,
-      yjs_state BLOB, updated_at INTEGER
+      yjs_state BLOB, updated_at INTEGER, restore_epoch INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE document_versions (
       id TEXT PRIMARY KEY, document_id TEXT NOT NULL, title TEXT NOT NULL,

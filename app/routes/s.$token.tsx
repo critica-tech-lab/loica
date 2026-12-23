@@ -33,6 +33,7 @@ import type { ConnectionStatus } from "~/components/DocActionBar";
 import type { ResolvedThread } from "~/components/comment-decorations";
 import { LogoIcon } from "~/components/icons";
 import { getDocumentType } from "~/lib/templates";
+import { EPOCH_PARAM } from "~/lib/restore-epoch";
 
 // ─── Random guest names ──────────────────────────────────────
 
@@ -466,7 +467,7 @@ function LiveReadOnlyView({
   onPresenceChange,
   onConnectionStatus,
 }: {
-  document: { id: string; content: string };
+  document: { id: string; content: string; restore_epoch: number };
   wsUrl: string;
   shareToken: string;
   guestIdentity: { name: string; color: string };
@@ -476,6 +477,7 @@ function LiveReadOnlyView({
 }) {
   const [editorReady, setEditorReady] = useState(false);
   const docType = getDocumentType(document.content || "");
+  const wsParams = { token: shareToken, [EPOCH_PARAM]: String(document.restore_epoch) };
   const ExtensionEditor = useDocTypeExtension(docType)?.EditorView ?? null;
 
   return (
@@ -510,7 +512,7 @@ function LiveReadOnlyView({
           readOnly
           docId={document.id}
           wsUrl={wsUrl}
-          wsParams={{ token: shareToken }}
+          wsParams={wsParams}
           currentUserId={currentUserId}
           userInfo={{ name: `${guestIdentity.name} (viewer)`, color: guestIdentity.color }}
           onPresenceChange={onPresenceChange}
@@ -521,7 +523,7 @@ function LiveReadOnlyView({
           readOnly
           docId={document.id}
           wsUrl={wsUrl}
-          wsParams={{ token: shareToken }}
+          wsParams={wsParams}
           currentUserId={currentUserId}
           userInfo={{ name: `${guestIdentity.name} (viewer)`, color: guestIdentity.color }}
           onPresenceChange={onPresenceChange}
@@ -534,7 +536,7 @@ function LiveReadOnlyView({
           readOnly
           docId={document.id}
           wsUrl={wsUrl}
-          wsParams={{ token: shareToken }}
+          wsParams={wsParams}
           currentUserId={currentUserId}
           userInfo={{ name: `${guestIdentity.name} (viewer)`, color: guestIdentity.color }}
           onPresenceChange={onPresenceChange}
@@ -560,7 +562,7 @@ function EditableView({
   onConnectionStatus,
   onSavingChange,
 }: {
-  document: { id: string; content: string };
+  document: { id: string; content: string; restore_epoch: number };
   wsUrl: string;
   shareToken: string;
   guestIdentity: { name: string; color: string };
@@ -638,6 +640,7 @@ function EditableView({
 
 
   const docType = getDocumentType(document.content || "");
+  const wsParams = { token: shareToken, [EPOCH_PARAM]: String(document.restore_epoch) };
   const ExtensionEditor = useDocTypeExtension(docType)?.EditorView ?? null;
 
   return (
@@ -686,7 +689,7 @@ function EditableView({
             onReady={() => { setEditorReady(true); }}
             docId={document.id}
             wsUrl={wsUrl}
-            wsParams={{ token: shareToken }}
+            wsParams={wsParams}
             userInfo={guestIdentity}
             onPresenceChange={onPresenceChange}
             onConnectionStatus={(s) => { setLocalConnectionStatus(s); onConnectionStatus(s); }}
@@ -696,7 +699,7 @@ function EditableView({
             <ProseMirrorEditor
               docId={document.id}
               wsUrl={wsUrl}
-              wsParams={{ token: shareToken }}
+              wsParams={wsParams}
               userInfo={guestIdentity}
               currentUserId={currentUserId}
               mountRefOut={editorMountRef}
@@ -778,7 +781,7 @@ function EditableView({
             autoFocus
             docId={document.id}
             wsUrl={wsUrl}
-            wsParams={{ token: shareToken }}
+            wsParams={wsParams}
             userInfo={guestIdentity}
             userName={guestIdentity.name}
             onConnectionStatus={(s) => { setLocalConnectionStatus(s); onConnectionStatus(s); }}

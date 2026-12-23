@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { EditorView as EditorViewType } from "@codemirror/view";
 import type { ResolvedThread } from "./comment-decorations";
+import { safeHref } from "~/lib/safe-href";
+import { EPOCH_PARAM, localCacheName } from "~/lib/restore-epoch";
+import { isDocumentRestoredClose } from "./ProseMirrorEditor";
 import {
   createImageDecorations,
   createListMarkerDecorations,
@@ -488,7 +491,7 @@ export function Editor({
 
         menu.appendChild(
           mkBtn("Open", () => {
-            window.open(url, "_blank", "noopener");
+            window.open(safeHref(url), "_blank", "noopener");
           })
         );
         menu.appendChild(
@@ -958,14 +961,14 @@ export function Editor({
               if (event.metaKey || event.ctrlKey) {
                 event.preventDefault();
                 event.stopPropagation();
-                window.open(hitUrl, "_blank", "noopener");
+                window.open(safeHref(hitUrl), "_blank", "noopener");
                 return true;
               }
               // Read-only mode → plain click opens in new tab
               if (readOnlyRef.current) {
                 event.preventDefault();
                 event.stopPropagation();
-                window.open(hitUrl, "_blank", "noopener");
+                window.open(safeHref(hitUrl), "_blank", "noopener");
                 return true;
               }
               // Editable mode → show Open/Edit/Remove floating menu
@@ -1086,13 +1089,21 @@ export function Editor({
             // Offline persistence: edits land in IndexedDB immediately so a WS
             // drop (WiFi blip, sleep, ISP hiccup) never loses data and edits
             // survive a tab close/refresh. Sync merges on reconnect.
-            const idb = new IndexeddbPersistence(`loica-${docId}`, ydoc);
+            const cacheName = localCacheName(`loica-${docId}`, wsParams?.[EPOCH_PARAM]);
+            const idb = new IndexeddbPersistence(cacheName, ydoc);
 
             // Don't pre-seed ytext — the server provides content via
             // the Yjs sync protocol. Pre-seeding causes CRDT merge to
             // duplicate text when multiple clients connect.
             const provider = new WebsocketProvider(wsUrl, docId, ydoc, {
               params: wsParams ?? {},
+            });
+
+            // A restore replaced the history this editor holds: start over.
+            provider.on("connection-close", (event: CloseEvent | null) => {
+              if (!isDocumentRestoredClose(event)) return;
+              provider.disconnect();
+              window.location.reload();
             });
 
             // Fast reconnect on browser network/tab wake — the default

@@ -8,6 +8,7 @@ import { serializeWithFootnotes, parseMarkdownWithFootnotes } from "~/components
 import { splitFrontmatter } from "~/lib/markdown";
 import { Slice } from "prosemirror-model";
 import { popoverSurface } from "~/lib/popover-styles";
+import { EPOCH_PARAM, localCacheName } from "~/lib/restore-epoch";
 import {
   addRowBefore, addRowAfter, deleteRow,
   addColumnBefore, addColumnAfter, deleteColumn,
@@ -302,7 +303,7 @@ export function ProseMirrorEditor({
       // survive reloads and work with no network; on reconnect the websocket
       // provider syncs the accumulated updates and Yjs merges them conflict-free.
       // Keyed by docId, so each doc you open is cached locally.
-      const idb = new IndexeddbPersistence(docId, ydoc);
+      const idb = new IndexeddbPersistence(localCacheName(docId, wsParams?.[EPOCH_PARAM]), ydoc);
       idbRef.current = idb;
 
       const provider = new WebsocketProvider(wsUrl, docId, ydoc, {
@@ -317,8 +318,14 @@ export function ProseMirrorEditor({
       // from a clean slate instead of resurrecting pre-restore content.
       provider.on("connection-close", (event: CloseEvent | null) => {
         if (isDocumentRestoredClose(event)) {
-          idb.clearData().catch(() => {});
-          onDocumentResetRef.current?.();
+          provider.disconnect();
+          const cleared = idb.clearData().catch(() => {});
+          if (onDocumentResetRef.current) {
+            onDocumentResetRef.current();
+            return;
+          }
+          // No host to reload the document's data: reload the page.
+          cleared.then(() => window.location.reload());
           return;
         }
         if (isConnectionNoticeClose(event)) {

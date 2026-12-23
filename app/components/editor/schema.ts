@@ -4,6 +4,7 @@ import { nodes as basicNodes, marks as basicMarks } from "prosemirror-schema-bas
 import { addListNodes } from "prosemirror-schema-list";
 import { tableNodes } from "prosemirror-tables";
 import { authorTrackColor } from "./types.ts";
+import { safeHref } from "../../lib/safe-href.ts";
 
 // dataTracked is required on all block nodes by @manuscripts/track-changes-plugin
 // when track changes is enabled — it stores pending change metadata.
@@ -154,6 +155,14 @@ export const schema = new Schema({
   nodes: allNodesWithCallout,
   marks: {
     ...basicMarks,
+    // Same as the basic link mark, but never renders a script-capable href.
+    link: {
+      ...basicMarks.link,
+      toDOM(node) {
+        const { href, title } = node.attrs;
+        return ["a", { href: safeHref(href), title }, 0] as const;
+      },
+    },
     underline: {
       parseDOM: [
         { tag: "u" },
