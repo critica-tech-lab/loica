@@ -6,9 +6,19 @@ interface NavbarProps {
   left?: React.ReactNode;
   /** Extra actions rendered on the right side */
   actions?: React.ReactNode;
+  /** "review" tints the bar while something is waiting to be sent. */
+  tone?: "plain" | "review";
 }
 
-export function Navbar({ left, actions }: NavbarProps) {
+const TONES = {
+  plain: { background: "var(--bg)", border: "color-mix(in srgb, var(--fg) 10%, transparent)" },
+  review: {
+    background: "color-mix(in srgb, var(--color-success) 9%, var(--bg))",
+    border: "color-mix(in srgb, var(--color-success) 35%, transparent)",
+  },
+};
+
+export function Navbar({ left, actions, tone = "plain" }: NavbarProps) {
   return (
     <header
       style={{
@@ -17,11 +27,11 @@ export function Navbar({ left, actions }: NavbarProps) {
         justifyContent: "space-between",
         height: "2.25rem",
         padding: "0 1rem",
-        borderBottom: "1px solid color-mix(in srgb, var(--fg) 10%, transparent)",
+        borderBottom: `1px solid ${TONES[tone].border}`,
         position: "sticky",
         top: 0,
         zIndex: "var(--z-sticky)",
-        background: "var(--bg)",
+        background: TONES[tone].background,
         flexShrink: 0,
         fontFamily: "var(--font-mono)",
       }}

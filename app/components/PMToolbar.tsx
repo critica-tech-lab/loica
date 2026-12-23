@@ -15,7 +15,8 @@ interface Props {
   // Overrides for hosts without a DocumentProvider (e.g. the public share
   // edit view), which otherwise resolve canEdit=false and hide the toolbar.
   canEdit?: boolean;
-  editorApiRef?: React.RefObject<EditorApi | null>;
+  // Partial: the copy being suggested on only offers the formatting commands.
+  editorApiRef?: React.RefObject<Partial<EditorApi> | null>;
 }
 
 export function PMToolbar({ activeState, trackChangesState, editingMode = "editing", onLink, onImageUpload, onOpenChangesPanel, onModeChange, canEdit: canEditProp, editorApiRef }: Props) {
@@ -34,9 +35,13 @@ export function PMToolbar({ activeState, trackChangesState, editingMode = "editi
   };
 
   const fmt = (before: string, after = before) =>
-    run(() => api?.format(before, after));
+    run(() => api?.format?.(before, after));
 
-  const imgUpload = onImageUpload ?? (canEdit ? (file: File) => api?.uploadImage?.(file) : undefined);
+  // Images and footnotes need editors the copy does not have yet.
+  const suggesting = editingMode === "suggesting";
+  const imgUpload = suggesting
+    ? undefined
+    : (onImageUpload ?? (canEdit ? (file: File) => api?.uploadImage?.(file) : undefined));
 
   const blockType = active?.heading ? `h${active.heading}` : "p";
 
@@ -138,17 +143,19 @@ export function PMToolbar({ activeState, trackChangesState, editingMode = "editi
         onSelect={(v) => { api?.setCallout?.(v); api?.focus?.(); }}
       />
       <Btn title="Horizontal rule" active={false} onActivate={run(() => api?.insertHr?.())} style={{ letterSpacing: "-1px" }}>{"—"}</Btn>
-      <Btn
-        title="Insert footnote"
-        active={false}
-        onActivate={run(() => api?.insertFootnote?.())}
-        icon={
-          <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
-            <text x="1" y="16" fontSize="16" fontFamily="serif" fontWeight="700">A</text>
-            <text x="13" y="9" fontSize="9" fontFamily="serif" fontWeight="700">1</text>
-          </svg>
-        }
-      />
+      {!suggesting && (
+        <Btn
+          title="Insert footnote"
+          active={false}
+          onActivate={run(() => api?.insertFootnote?.())}
+          icon={
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
+              <text x="1" y="16" fontSize="16" fontFamily="serif" fontWeight="700">A</text>
+              <text x="13" y="9" fontSize="9" fontFamily="serif" fontWeight="700">1</text>
+            </svg>
+          }
+        />
+      )}
       {imgUpload && (
         <Btn
           title="Upload image"
@@ -382,6 +389,10 @@ function ModeDropdown({ mode, onModeChange, onOpenChangesPanel }: {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const meta = MODE_META[mode];
+  // Named and outlined: the mode changes what typing does. Tinted with its color.
+  const tone = meta.color ?? "var(--fg)";
+  const rest = meta.color ? `color-mix(in srgb, ${tone} 14%, transparent)` : "transparent";
+  const hover = `color-mix(in srgb, ${tone} ${meta.color ? 24 : 7}%, transparent)`;
 
   useEffect(() => {
     if (!open) return;
@@ -406,22 +417,24 @@ function ModeDropdown({ mode, onModeChange, onOpenChangesPanel }: {
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: "2px",
-          padding: "0.18rem 0.3rem",
-          border: "none",
-          borderRadius: "5px",
-          background: "transparent",
-          color: meta.color ?? "color-mix(in srgb, var(--fg) 65%, transparent)",
+          gap: "0.35rem",
+          height: 26,
+          padding: "0 0.6rem",
+          border: `1px solid color-mix(in srgb, ${tone} ${meta.color ? 45 : 18}%, transparent)`,
+          borderRadius: "var(--radius-md)",
+          background: rest,
+          color: tone,
           cursor: "pointer",
           fontFamily: "var(--font-ui)",
           transition: "background 100ms, color 100ms",
         }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = "color-mix(in srgb, var(--fg) 7%, transparent)"; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = hover; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = rest; }}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
         <span style={{ display: "inline-flex", lineHeight: 1 }}><meta.Icon width={15} height={15} /></span>
+        <span className="toolbar-mode-label">{meta.label}</span>
         <span style={{ fontSize: "0.55rem", opacity: 0.5 }}>▾</span>
       </button>
 
