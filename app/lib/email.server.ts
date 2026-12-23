@@ -324,6 +324,26 @@ export function sendCommentNotification(
   sendEmail(toEmail, toName, subject, html, text);
 }
 
+export function sendSuggestionNotification(
+  toEmail: string,
+  toName: string,
+  heading: string,
+  summary: string,
+  docUrl: string | null
+): void {
+  const button = docUrl
+    ? `<p style="margin:0;">
+      <a href="${docUrl}" style="display:inline-block;padding:10px 20px;background:#AF3029;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:600;">Open document</a>
+    </p>`
+    : "";
+  const html = wrap(
+    heading,
+    `<p style="margin:0 0 16px;color:#333;font-size:14px;line-height:1.6;">${escapeHtml(summary)}.</p>${button}`
+  );
+  const text = docUrl ? `${summary}: ${docUrl}` : summary;
+  sendEmail(toEmail, toName, summary, html, text);
+}
+
 export function sendPasswordResetNotification(
   toEmail: string,
   toName: string,
